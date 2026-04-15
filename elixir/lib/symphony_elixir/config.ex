@@ -114,6 +114,33 @@ defmodule SymphonyElixir.Config do
     end
   end
 
+  @spec claude_settings() :: {:ok, map()} | {:error, term()}
+  def claude_settings do
+    case settings() do
+      {:ok, settings} ->
+        {:ok,
+         %{
+           api_key: settings.claude.api_key,
+           model: settings.claude.model,
+           max_tokens: settings.claude.max_tokens,
+           thinking: settings.claude.thinking,
+           turn_timeout_ms: settings.claude.turn_timeout_ms,
+           stall_timeout_ms: settings.claude.stall_timeout_ms
+         }}
+
+      error ->
+        error
+    end
+  end
+
+  @spec claude_settings!() :: map()
+  def claude_settings! do
+    case claude_settings() do
+      {:ok, settings} -> settings
+      {:error, reason} -> raise "Claude settings unavailable: #{inspect(reason)}"
+    end
+  end
+
   defp validate_semantics(settings) do
     cond do
       is_nil(settings.tracker.kind) ->

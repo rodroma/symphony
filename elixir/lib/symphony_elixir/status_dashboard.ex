@@ -1429,7 +1429,9 @@ defmodule SymphonyElixir.StatusDashboard do
     map_path(payload, ["params", "tool"]) ||
       map_path(payload, ["params", "name"]) ||
       map_path(payload, [:params, :tool]) ||
-      map_path(payload, [:params, :name])
+      map_path(payload, [:params, :name]) ||
+      map_path(payload, [:tool_name]) ||
+      map_path(payload, ["tool_name"])
   end
 
   defp humanize_item_lifecycle(state, payload) do

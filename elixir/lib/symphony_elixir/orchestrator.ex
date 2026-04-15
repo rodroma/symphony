@@ -1238,10 +1238,25 @@ defmodule SymphonyElixir.Orchestrator do
   defp summarize_codex_update(update) do
     %{
       event: update[:event],
-      message: update[:payload] || update[:raw],
+      message: update[:payload] || update[:raw] || summarize_claude_event(update),
       timestamp: update[:timestamp]
     }
   end
+
+  # Build a summary for Claude ConversationServer events that lack :payload/:raw.
+  defp summarize_claude_event(%{event: :tool_call_completed, tool_name: name}),
+    do: %{tool_name: name}
+
+  defp summarize_claude_event(%{event: :api_request_completed, stop_reason: reason}),
+    do: %{stop_reason: reason}
+
+  defp summarize_claude_event(%{event: :session_started, session_id: id}),
+    do: %{session_id: id}
+
+  defp summarize_claude_event(%{event: event}) when is_atom(event),
+    do: %{event: event}
+
+  defp summarize_claude_event(_), do: nil
 
   defp schedule_tick(%State{} = state, delay_ms) when is_integer(delay_ms) and delay_ms >= 0 do
     if is_reference(state.tick_timer_ref) do
@@ -1416,8 +1431,17 @@ defmodule SymphonyElixir.Orchestrator do
 
     Enum.find_value(payloads, &absolute_token_usage_from_payload/1) ||
       Enum.find_value(payloads, &turn_completed_usage_from_payload/1) ||
+      Enum.find_value(payloads, &flat_token_usage/1) ||
       %{}
   end
+
+  # Recognises a flat token map like %{"input_tokens" => N, "output_tokens" => N, …}
+  # emitted by the Claude ConversationServer.
+  defp flat_token_usage(payload) when is_map(payload) do
+    if integer_token_map?(payload), do: payload
+  end
+
+  defp flat_token_usage(_), do: nil
 
   defp extract_rate_limits(update) do
     rate_limits_from_payload(update[:rate_limits]) ||
