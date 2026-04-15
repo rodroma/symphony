@@ -1,0 +1,25 @@
+# Build artifacts
+_build/
+deps/
+bin/
+
+# Editor / tool artifacts
+.elixir_ls/
+.lexical/
+.vscode/
+node_modules/
+
+# Version control
+.git/
+.gitignore
+.gitattributes
+
+# Test artifacts
+cover/
+
+# Local env / secrets
+.env
+*.secret
+
+# Misc
+.DS_Store
