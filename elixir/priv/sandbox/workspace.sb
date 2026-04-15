@@ -1,0 +1,25 @@
+; macOS seatbelt (sandbox-exec) profile for the Symphony workspace agent.
+; Restricts write access to the workspace directory, /tmp, and /dev/null.
+; Reads, network, and process operations are unrestricted.
+;
+; __WORKSPACE__ is substituted at runtime with the absolute workspace path.
+(version 1)
+
+; Allow everything by default (reads, network, process-fork, process-exec, etc.)
+(allow default)
+
+; Deny writes to the entire filesystem
+(deny file-write*
+  (subpath "/"))
+
+; Allow writes only to safe locations
+(allow file-write*
+  (subpath "__WORKSPACE__")
+  (subpath "/tmp")
+  (subpath "/private/tmp")
+  (literal "/dev/null")
+  (literal "/dev/stdout")
+  (literal "/dev/stderr"))
+
+; Deny signal delivery to processes outside this sandbox
+(deny signal (target others))
