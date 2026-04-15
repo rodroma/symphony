@@ -20,7 +20,7 @@ defmodule SymphonyElixir.HttpServer do
   def start_link(opts \\ []) do
     case Keyword.get(opts, :port, Config.server_port()) do
       port when is_integer(port) and port >= 0 ->
-        host = Keyword.get(opts, :host, Config.settings!().server.host)
+        host = resolve_host(opts)
         orchestrator = Keyword.get(opts, :orchestrator, Orchestrator)
         snapshot_timeout_ms = Keyword.get(opts, :snapshot_timeout_ms, 15_000)
 
@@ -58,6 +58,21 @@ defmodule SymphonyElixir.HttpServer do
     _error -> nil
   catch
     :exit, _reason -> nil
+  end
+
+  # Resolve the bind host from, in priority order:
+  #   1. Explicit :host opt passed to start_link (e.g. from CLI --port + config)
+  #   2. host_override set via runtime.exs PHX_HOST env var
+  #   3. server.host from WORKFLOW.md config (default: "127.0.0.1")
+  defp resolve_host(opts) do
+    case Keyword.fetch(opts, :host) do
+      {:ok, host} ->
+        host
+
+      :error ->
+        Application.get_env(:symphony_elixir, :host_override) ||
+          Config.settings!().server.host
+    end
   end
 
   defp parse_host({_, _, _, _} = ip), do: {:ok, ip}

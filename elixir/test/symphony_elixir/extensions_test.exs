@@ -337,6 +337,9 @@ defmodule SymphonyElixir.ExtensionsTest do
 
     start_test_endpoint(orchestrator: orchestrator_name, snapshot_timeout_ms: 50)
 
+    conn = get(build_conn(), "/healthz")
+    assert json_response(conn, 200) == %{"status" => "ok"}
+
     conn = get(build_conn(), "/api/v1/state")
     state_payload = json_response(conn, 200)
 
@@ -639,6 +642,10 @@ defmodule SymphonyElixir.ExtensionsTest do
     port = wait_for_bound_port()
     assert port == HttpServer.bound_port()
 
+    healthz_response = Req.get!("http://127.0.0.1:#{port}/healthz")
+    assert healthz_response.status == 200
+    assert healthz_response.body == %{"status" => "ok"}
+
     response = Req.get!("http://127.0.0.1:#{port}/api/v1/state")
     assert response.status == 200
     assert response.body["counts"] == %{"running" => 1, "retrying" => 1}
@@ -670,6 +677,32 @@ defmodule SymphonyElixir.ExtensionsTest do
     assert method_not_allowed_response.body["error"]["code"] == "method_not_allowed"
 
     assert {:error, _reason} = HttpServer.start_link(host: "bad host", port: 0)
+  end
+
+  test "http server respects host_override app env when no host opt is given" do
+    orchestrator_name = Module.concat(__MODULE__, :HostOverrideOrchestrator)
+    snapshot = static_snapshot()
+
+    refresh = %{
+      queued: false,
+      coalesced: false,
+      requested_at: DateTime.utc_now(),
+      operations: []
+    }
+
+    start_supervised!({StaticOrchestrator, name: orchestrator_name, snapshot: snapshot, refresh: refresh})
+
+    Application.put_env(:symphony_elixir, :host_override, "127.0.0.1")
+
+    on_exit(fn -> Application.delete_env(:symphony_elixir, :host_override) end)
+
+    start_supervised!({HttpServer, [port: 0, orchestrator: orchestrator_name, snapshot_timeout_ms: 50]})
+
+    port = wait_for_bound_port()
+
+    healthz_response = Req.get!("http://127.0.0.1:#{port}/healthz")
+    assert healthz_response.status == 200
+    assert healthz_response.body == %{"status" => "ok"}
   end
 
   defp start_test_endpoint(overrides) do
