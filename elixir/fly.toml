@@ -1,0 +1,37 @@
+app = "symphony-elixir"  # user will rename via `fly launch`
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PHX_SERVER = "true"
+  PHX_HOST = "0.0.0.0"
+  WORKSPACE_ROOT = "/data/workspaces"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"     # orchestrator must stay running
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "connections"
+    hard_limit = 250
+    soft_limit = 200
+
+[[http_service.checks]]
+  grace_period = "30s"
+  interval = "15s"
+  method = "GET"
+  timeout = "5s"
+  path = "/healthz"
+
+[[vm]]
+  size = "performance-1x"
+  memory = "2gb"
+
+[mounts]
+  source = "symphony_workspaces"
+  destination = "/data/workspaces"
